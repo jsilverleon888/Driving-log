@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10251f">
+<meta name="description" content="A simple driving hours tracker.">
+<title>DriveLog — Driving Hours Tracker</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0b1714;
+  --panel:#12231e;
+  --line:#294238;
+  --text:#f2f5ef;
+  --muted:#a9b9ae;
+  --green:#9bc8a7;
+  --danger:#e6a09a;
+  --radius:20px;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(ellipse at top,#18352a 0,#0b1714 48%);
+  color:var(--text);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,input { font:inherit; }
+button { cursor:pointer; }
+.shell {
+  width:min(100%,760px);
+  margin:0 auto;
+  padding:calc(22px + env(safe-area-inset-top)) 18px calc(34px + env(safe-area-inset-bottom));
+}
+header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:24px;
+}
+.brand { display:flex;align-items:center;gap:12px; }
+.logo {
+  width:44px;height:44px;border-radius:14px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#b4d7b8,#6c9d7a);
+  color:#10251b;font-weight:900;
+}
+h1 { font-size:19px;letter-spacing:.12em;margin:0;font-weight:850; }
+.subbrand { color:var(--muted);font-size:12px;margin-top:3px; }
+.status {
+  border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:7px 10px;font-size:11px;
+}
+.eyebrow {
+  color:var(--green);font-size:11px;font-weight:800;
+  letter-spacing:.16em;text-transform:uppercase;
+}
+h2 { margin:7px 0 5px;font-size:25px;letter-spacing:-.04em; }
+.intro { color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 20px; }
+.card {
+  background:linear-gradient(150deg,rgba(23,44,37,.97),rgba(16,34,28,.97));
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:19px;margin-bottom:14px;
+}
+.hero { text-align:center;padding:24px 18px 20px; }
+.timer-label {
+  color:var(--muted);font-size:12px;text-transform:uppercase;
+  letter-spacing:.14em;font-weight:750;
+}
+.timer {
+  font-size:clamp(43px,12vw,65px);
+  font-variant-numeric:tabular-nums;font-weight:800;
+  letter-spacing:-.06em;margin:10px 0 3px;
+}
+.timer-date { color:var(--muted);font-size:12px;min-height:18px; }
+.button {
+  border:0;border-radius:14px;padding:14px 18px;
+  font-weight:800;transition:transform .12s;
+}
+.button:active { transform:scale(.98); }
+.primary { background:var(--green);color:#10251b; }
+.secondary { background:#223b30;color:var(--text);border:1px solid #3a5a49; }
+.danger { background:#4a2928;color:#ffd8d3;border:1px solid #75403d; }
+.wide { width:100%; }
+.actions { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px; }
+.actions.single { grid-template-columns:1fr; }
+.grid { display:grid;grid-template-columns:repeat(2,1fr);gap:12px; }
+.stat {
+  background:rgba(7,19,15,.34);
+  border:1px solid var(--line);border-radius:16px;padding:15px;
+}
+.stat-label {
+  color:var(--muted);font-size:11px;
+  text-transform:uppercase;letter-spacing:.1em;font-weight:750;
+}
+.stat-value { font-size:25px;font-weight:800;margin-top:7px; }
+.stat-note { color:var(--muted);font-size:11px;margin-top:3px; }
+.progress-head {
+  display:flex;justify-content:space-between;
+  align-items:end;gap:10px;margin-bottom:11px;
+}
+.progress-head strong { font-size:20px; }
+.track { height:10px;background:#263b32;border-radius:99px;overflow:hidden; }
+.fill {
+  height:100%;width:0;
+  background:linear-gradient(90deg,#6d9d79,#b7d7b7);
+  border-radius:99px;transition:width .3s;
+}
+.section-title {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin:23px 2px 12px;
+}
+.section-title h3 { margin:0;font-size:16px; }
+.section-title span { color:var(--muted);font-size:12px; }
+.session {
+  display:flex;justify-content:space-between;gap:12px;
+  padding:13px 0;border-bottom:1px solid rgba(70,100,83,.35);
+}
+.session:last-child { border-bottom:0;padding-bottom:0; }
+.session-date { font-weight:750;font-size:13px; }
+.session-meta { color:var(--muted);font-size:11px;margin-top:4px;line-height:1.5; }
+.session-time { text-align:right;font-weight:800;font-size:14px;white-space:nowrap; }
+.tag {
+  display:inline-block;border:1px solid #42634e;border-radius:99px;
+  padding:3px 7px;color:#c1dec5;font-size:10px;margin-top:5px;
+}
+.empty { color:var(--muted);text-align:center;padding:24px 8px;font-size:13px; }
+.tabs { display:flex;gap:8px;margin:0 0 18px; }
+.tab {
+  flex:1;background:transparent;color:var(--muted);
+  border:1px solid var(--line);border-radius:12px;
+  padding:11px 8px;font-weight:750;font-size:12px;
+}
+.tab.active { background:#203a2e;color:var(--green);border-color:#50745b; }
+.view { display:none; }
+.view.active { display:block; }
+label {
+  display:block;color:var(--muted);font-size:12px;
+  font-weight:700;margin:14px 0 7px;
+}
+input {
+  width:100%;background:#0c1b16;color:var(--text);
+  border:1px solid #355044;border-radius:12px;
+  padding:13px 12px;outline:none;
+}
+input:focus { border-color:var(--green); }
+.hint { color:var(--muted);font-size:11px;line-height:1.5;margin-top:8px; }
+.notice {
+  border:1px solid #47644f;background:rgba(40,74,51,.26);
+  padding:12px 13px;border-radius:13px;color:#c9dfca;
+  font-size:12px;line-height:1.5;margin:12px 0;
+}
+.warning { border-color:#79534a;background:rgba(100,52,42,.2);color:#f0c4b9; }
+.setting-actions { display:grid;gap:10px;margin-top:17px; }
+.footer {
+  text-align:center;color:#789084;font-size:10px;
+  line-height:1.5;margin:22px 8px 0;
+}
+.modal-backdrop {
+  position:fixed;inset:0;background:rgba(0,0,0,.72);
+  display:none;align-items:end;justify-content:center;
+  padding:15px;z-index:5;
+}
+.modal-backdrop.open { display:flex; }
+.modal {
+  width:min(100%,520px);background:#14271f;
+  border:1px solid #45604f;border-radius:22px;
+  padding:20px;max-height:90vh;overflow:auto;
+}
+.modal h3 { margin:0 0 6px;font-size:20px; }
+.modal p { color:var(--muted);font-size:13px;line-height:1.5; }
+.modal-actions { display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px; }
+.hidden { display:none!important; }
+@media(min-width:620px) {
+  .shell { padding-top:34px; }
+  .modal-backdrop { align-items:center; }
+  .grid { grid-template-columns:repeat(4,1fr); }
+}
+</style>
+</head>
+
+<body>
+<main class="shell">
+
+<header>
+  <div class="brand">
+    <div class="logo">DL</div>
+    <div>
+      <h1>DRIVELOG</h1>
+      <div class="subbrand">Your driving hours, organized.</div>
+    </div>
+  </div>
+  <div class="status" id="saveStatus">Loading…</div>
+</header>
+
+<nav class="tabs" aria-label="Main navigation">
+  <button class="tab active" data-tab="dashboard">Overview</button>
+  <button class="tab" data-tab="sessions">Sessions</button>
+  <button class="tab" data-tab="settings">Settings</button>
+</nav>
+
+<section class="view active" id="dashboard">
+  <div class="eyebrow">Your progress</div>
+  <h2>Every hour counts.</h2>
+  <p class="intro">Keep track of your practice, one drive at a time.</p>
+
+  <div class="card hero">
+    <div class="timer-label" id="timerLabel">Ready when you are</div>
+    <div class="timer" id="timer">00:00:00</div>
+    <div class="timer-date" id="timerDate">No active drive</div>
+
+    <div class="actions single" id="startActions">
+      <button class="button primary wide" id="startBtn">Start driving</button>
+    </div>
+
+    <div class="actions hidden" id="activeActions">
+      <button class="button secondary" id="cancelBtn">Cancel drive</button>
+      <button class="button primary" id="finishBtn">Finish drive</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="progress-head">
+      <div>
+        <div class="stat-label">Total progress</div>
+        <strong id="totalHours">0h 0m / 50h</strong>
+      </div>
+      <div class="stat-note" id="percent">0% complete</div>
+    </div>
+    <div class="track"><div class="fill" id="progressFill"></div></div>
+    <div class="hint">Your goal is 50 total hours. Keep your official requirements and instructor guidance in mind.</div>
+  </div>
+
+  <div class="grid">
+    <div class="stat">
+      <div class="stat-label">Daytime</div>
+      <div class="stat-value" id="dayHours">0h 0m</div>
+      <div class="stat-note">Recorded daytime driving</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Nighttime</div>
+      <div class="stat-value" id="nightHours">0h 0m</div>
+      <div class="stat-note">Recorded nighttime driving</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Sessions</div>
+      <div class="stat-value" id="sessionCount">0</div>
+      <div class="stat-note">Completed drives</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Remaining</div>
+      <div class="stat-value" id="remaining">50h</div>
+      <div class="stat-note">Until your 50-hour goal</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <h3>Recent drives</h3>
+    <span id="recentCount">0 sessions</span>
+  </div>
+  <div class="card" id="recentList">
+    <div class="empty">Your completed drives will appear here.</div>
+  </div>
+</section>
+
+<section class="view" id="sessions">
+  <div class="eyebrow">Driving history</div>
+  <h2>Your sessions.</h2>
+  <p class="intro">Review the drives saved on this device.</p>
+
+  <div class="card">
+    <div class="section-title" style="margin:0 0 5px">
+      <h3>All completed drives</h3>
+      <span id="allCount">0 total</span>
+    </div>
+    <div id="allSessions">
+      <div class="empty">No drives recorded yet.</div>
+    </div>
+  </div>
+
+  <div class="notice">
+    Sessions are saved in this browser on this device. Export backups regularly.
+  </div>
+</section>
+
+<section class="view" id="settings">
+  <div class="eyebrow">Personal details & backups</div>
+  <h2>Settings.</h2>
+  <p class="intro">Set up your logbook and protect your progress.</p>
+
+  <div class="card">
+    <h3 style="margin:0;font-size:16px">Driver information</h3>
+
+    <label for="studentName">Student / learner name</label>
+    <input id="studentName" autocomplete="name" placeholder="Enter your full name">
+
+    <label for="driverName">Supervising driver's name</label>
+    <input id="driverName" placeholder="Enter supervising driver's full name">
+
+    <div class="hint">
+      This supervising driver's name is added automatically to new sessions.
+    </div>
+
+    <div class="setting-actions">
+      <button class="button primary wide" id="saveSettings">Save information</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0;font-size:16px">Backup & restore</h3>
+    <p class="hint">Download a separate file containing your saved sessions and settings.</p>
+
+    <div class="setting-actions">
+      <button class="button secondary wide" id="exportBtn">Download backup file</button>
+      <button class="button secondary wide" id="importBtn">Restore from backup file</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+    </div>
+
+    <div class="notice" id="backupStatus">No backup recorded yet.</div>
+    <div class="notice warning">
+      Restoring merges sessions with existing records. Export a fresh backup before restoring.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0;font-size:16px">Storage</h3>
+    <div class="notice" id="storageInfo">Checking storage protection…</div>
+    <p class="hint">
+      Browser storage is not cloud storage. Keep independent backups.
+    </p>
+  </div>
+</section>
+
+<div class="footer">
+  DRIVELOG · Private to this browser unless you export a backup.<br>
+  Always follow your state's official driving-log requirements.
+</div>
+</main>
+
+<div class="modal-backdrop" id="finishModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Finish this drive</h3>
+    <p>Enter how many minutes were driven at night. The remaining time counts as daytime.</p>
+
+    <label for="nightMinutes">Nighttime minutes</label>
+    <input id="nightMinutes" type="number" min="0" step="1" value="0" inputmode="numeric">
+
+    <div class="hint" id="durationHint"></div>
+
+    <div class="modal-actions">
+      <button class="button secondary" id="backFinish">Go back</button>
+      <button class="button primary" id="saveDrive">Save drive</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <h3>Cancel this drive?</h3>
+    <p>This will discard the active timer. It will not change completed sessions.</p>
+
+    <div class="modal-actions">
+      <button class="button secondary" id="keepDrive">Keep driving</button>
+      <button class="button danger" id="confirmCancel">Discard drive</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/*
+  IMPORTANT:
+  These database settings match the existing DriveLog version.
+  Do not change them when updating this file.
+*/
+const DB_NAME = "drivelog_database";
+const DB_VERSION = 1;
+const STORE = "appData";
+const BACKUP_VERSION = 1;
+
+const $ = id => document.getElementById(id);
+
+let db = null;
+let timerInterval = null;
+let pendingDuration = 0;
+
+let state = {
+  sessions: [],
+  activeSession: null,
+  settings: {
+    studentName: "",
+    driverName: ""
+  },
+  lastBackupAt: null
+};
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function setSaveStatus(message) {
+  $("saveStatus").textContent = message;
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      reject(new Error("This browser does not support IndexedDB."));
+      return;
+    }
+
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    request.onupgradeneeded = () => {
+      const database = request.result;
+
+      if (!database.objectStoreNames.contains(STORE)) {
+        database.createObjectStore(STORE, { keyPath: "key" });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+
+    request.onerror = () => {
+      reject(request.error || new Error("Could not open the database."));
+    };
+  });
+}
+
+function readValue(key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readonly");
+    const request = tx.objectStore(STORE).get(key);
+
+    request.onsuccess = () => {
+      resolve(request.result ? request.result.value : undefined);
+    };
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function writeAll(nextState) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    const store = tx.objectStore(STORE);
+
+    for (const [key, value] of Object.entries(nextState)) {
+      store.put({ key, value });
+    }
+
+    tx.oncomplete = () => resolve();
+
+    tx.onerror = () => {
+      reject(tx.error || new Error("Could not save data."));
+    };
+
+    tx.onabort = () => {
+      reject(tx.error || new Error("The save was interrupted."));
+    };
+  });
+}
+
+async function persist(nextState) {
+  await writeAll(nextState);
+  state = nextState;
+  setSaveStatus("Saved on this device");
+  render();
+}
+
+function totalMinutes(key) {
+  return state.sessions.reduce((sum, session) => {
+    return sum + (Number(session[key]) || 0);
+  }, 0);
+}
+
+function formatDuration(minutes) {
+  minutes = Math.max(0, Math.floor(Number(minutes) || 0));
+
+  const hours = Math.floor(minutes / 60);
+  const remaining = minutes % 60;
+
+  return `${hours}h ${remaining}m`;
+}
+
+function formatClock(milliseconds) {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
+
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+
+  return [hours, minutes, remainder]
+    .map(number => String(number).padStart(2, "0"))
+    .join(":");
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric"
+  });
+}
+
+function formatTime(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return date.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function renderSession(session) {
+  const duration =
+    (Number(session.dayMinutes) || 0) +
+    (Number(session.nightMinutes) || 0);
+
+  return `
+    <div class="session">
+      <div>
+        <div class="session-date">
+          ${escapeHtml(formatDate(session.startAt))}
+        </div>
+        <div class="session-meta">
+          ${escapeHtml(formatTime(session.startAt))}
+          –
+          ${escapeHtml(formatTime(session.endAt))}
+          <br>
+          ${escapeHtml(session.driverName || "No driver name")}
+          <br>
+          <span class="tag">
+            Day ${formatDuration(session.dayMinutes)}
+            · Night ${formatDuration(session.nightMinutes)}
+          </span>
+        </div>
+      </div>
+      <div class="session-time">${formatDuration(duration)}</div>
+    </div>
+  `;
+}
+
+function render() {
+  const day = totalMinutes("dayMinutes");
+  const night = totalMinutes("nightMinutes");
+  const total = day + night;
+
+  const goal = 50 * 60;
+  const percentage = Math.min(100, Math.round(total / goal * 100));
+
+  $("totalHours").textContent = `${formatDuration(total)} / 50h`;
+  $("dayHours").textContent = formatDuration(day);
+  $("nightHours").textContent = formatDuration(night);
+  $("sessionCount").textContent = state.sessions.length;
+  $("remaining").textContent = formatDuration(Math.max(0, goal - total));
+  $("percent").textContent = `${percentage}% complete`;
+  $("progressFill").style.width = `${percentage}%`;
+
+  $("recentCount").textContent = `${state.sessions.length} sessions`;
+  $("allCount").textContent = `${state.sessions.length} total`;
+
+  const sorted = [...state.sessions].sort((a, b) => {
+    return new Date(b.startAt) - new Date(a.startAt);
+  });
+
+  $("recentList").innerHTML = sorted.length
+    ? sorted.slice(0, 5).map(renderSession).join("")
+    : '<div class="empty">Your completed drives will appear here.</div>';
+
+  $("allSessions").innerHTML = sorted.length
+    ? sorted.map(renderSession).join("")
+    : '<div class="empty">No drives recorded yet.</div>';
+
+  $("studentName").value = state.settings.studentName || "";
+  $("driverName").value = state.settings.driverName || "";
+
+  $("backupStatus").textContent = state.lastBackupAt
+    ? `Last backup created: ${new Date(state.lastBackupAt).toLocaleString()}`
+    : "No backup recorded yet.";
+
+  updateTimer();
+}
+
+function updateTimer() {
+  const active = state.activeSession;
+
+  if (active) {
+    $("timerLabel").textContent = "Drive in progress";
+
+    $("timer").textContent = formatClock(
+      Date.now() - new Date(active.startAt).getTime()
+    );
+
+    $("timerDate").textContent =
+      `Started ${formatDate(active.startAt)} at ${formatTime(active.startAt)}`;
+
+    $("startActions").classList.add("hidden");
+    $("activeActions").classList.remove("hidden");
+  } else {
+    $("timerLabel").textContent = "Ready when you are";
+    $("timer").textContent = "00:00:00";
+    $("timerDate").textContent = "No active drive";
+
+    $("startActions").classList.remove("hidden");
+    $("activeActions").classList.add("hidden");
+  }
+}
+
+function showModal(id) {
+  $(id).classList.add("open");
+}
+
+function hideModal(id) {
+  $(id).classList.remove("open");
+}
+
+async function startDrive() {
+  if (state.activeSession) return;
+
+  if (!state.settings.driverName.trim()) {
+    alert("Please enter the supervising driver's name in Settings first.");
+
+    document.querySelector('[data-tab="settings"]').click();
+    $("driverName").focus();
+
+    return;
+  }
+
+  const next = clone(state);
+
+  next.activeSession = {
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    startAt: new Date().toISOString(),
+    driverName: next.settings.driverName.trim()
+  };
+
+  try {
+    await persist(next);
+
+    if (timerInterval) clearInterval(timerInterval);
+
+    timerInterval = setInterval(updateTimer, 1000);
+  } catch (error) {
+    alert(`The drive could not be saved. ${error.message}`);
+  }
+}
+
+function openFinish() {
+  if (!state.activeSession) return;
+
+  pendingDuration = Math.max(
+    1,
+    Math.floor(
+      (Date.now() - new Date(state.activeSession.startAt).getTime()) / 60000
+    )
+  );
+
+  $("nightMinutes").value = "0";
+  $("nightMinutes").max = String(pendingDuration);
+
+  $("durationHint").textContent =
+    `Recorded duration: ${formatDuration(pendingDuration)}. ` +
+    `Enter a nighttime portion from 0 to ${pendingDuration} minutes.`;
+
+  showModal("finishModal");
+}
+
+async function saveDrive() {
+  const night = Number($("nightMinutes").value);
+
+  if (!Number.isInteger(night) || night < 0 || night > pendingDuration) {
+    alert(`Enter a whole number from 0 to ${pendingDuration}.`);
+    return;
+  }
+
+  const active = state.activeSession;
+
+  if (!active) return;
+
+  const next = clone(state);
+  const endAt = new Date().toISOString();
+
+  next.sessions.push({
+    id: active.id,
+    startAt: active.startAt,
+    endAt,
+    durationMinutes: pendingDuration,
+    nightMinutes: night,
+    dayMinutes: pendingDuration - night,
+    driverName: active.driverName
+  });
+
+  next.activeSession = null;
+
+  try {
+    await persist(next);
+
+    hideModal("finishModal");
+
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+  } catch (error) {
+    alert(`Your drive could not be saved. Your active timer has been kept. ${error.message}`);
+  }
+}
+
+async function cancelDrive() {
+  const next = clone(state);
+  next.activeSession = null;
+
+  try {
+    await persist(next);
+
+    hideModal("confirmModal");
+
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+  } catch (error) {
+    alert(`Could not cancel the active drive. ${error.message}`);
+  }
+}
+
+async function saveSettings() {
+  const next = clone(state);
+
+  next.settings.studentName = $("studentName").value.trim();
+  next.settings.driverName = $("driverName").value.trim();
+
+  try {
+    await persist(next);
+    alert("Your information has been saved.");
+  } catch (error) {
+    alert(`Could not save your information. ${error.message}`);
+  }
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+async function exportBackup() {
+  try {
+    const now = new Date().toISOString();
+
+    const backup = {
+      app: "DriveLog",
+      backupVersion: BACKUP_VERSION,
+      createdAt: now,
+      data: clone(state)
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(backup, null, 2)],
+      { type: "application/json" }
+    );
+
+    const date = now.slice(0, 10);
+
+    downloadBlob(blob, `drivelog-backup-${date}.json`);
+
+    const next = clone(state);
+    next.lastBackupAt = now;
+
+    await persist(next);
+
+    alert("Backup export started. Check your Files app and keep the JSON file somewhere safe.");
+  } catch (error) {
+    alert(`Backup could not be completed. ${error.message}`);
+  }
+}
+
+function validBackup(backup) {
+  if (
+    !backup ||
+    backup.app !== "DriveLog" ||
+    backup.backupVersion !== BACKUP_VERSION ||
+    !backup.data ||
+    !Array.isArray(backup.data.sessions)
+  ) {
+    return false;
+  }
+
+  return !backup.data.sessions.some(session => {
+    return (
+      !session ||
+      typeof session.id !== "string" ||
+      typeof session.startAt !== "string" ||
+      typeof session.endAt !== "string" ||
+      !Number.isFinite(Number(session.dayMinutes)) ||
+      !Number.isFinite(Number(session.nightMinutes))
+    );
+  });
+}
+
+async function importBackup(file) {
+  if (!file) return;
+
+  try {
+    const fileText = await file.text();
+    const backup = JSON.parse(fileText);
+
+    if (!validBackup(backup)) {
+      throw new Error("This does not look like a valid DriveLog backup file.");
+    }
+
+    const confirmed = confirm(
+      "Restore this backup? Its sessions will be merged with the sessions already on this device. Existing session records will be kept."
+    );
+
+    if (!confirmed) return;
+
+    const next = clone(state);
+    const existingIds = new Set(next.sessions.map(session => session.id));
+
+    for (const session of backup.data.sessions) {
+      if (!existingIds.has(session.id)) {
+        next.sessions.push(session);
+      }
+    }
+
+    next.settings = {
+      ...next.settings,
+      ...(backup.data.settings || {})
+    };
+
+    if (!next.activeSession && backup.data.activeSession) {
+      next.activeSession = backup.data.activeSession;
+    }
+
+    await persist(next);
+
+    if (next.activeSession && !timerInterval) {
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    alert("Backup restored. Existing sessions were kept.");
+  } catch (error) {
+    alert(`Restore failed. ${error.message}`);
+  } finally {
+    $("importFile").value = "";
+  }
+}
+
+function setupTabs() {
+  document.querySelectorAll(".tab").forEach(button => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(tab => {
+        tab.classList.toggle("active", tab === button);
+      });
+
+      document.querySelectorAll(".view").forEach(view => {
+        view.classList.toggle("active", view.id === button.dataset.tab);
+      });
+    });
+  });
+}
+
+function setupButtons() {
+  $("startBtn").addEventListener("click", startDrive);
+  $("finishBtn").addEventListener("click", openFinish);
+  $("cancelBtn").addEventListener("click", () => showModal("confirmModal"));
+
+  $("backFinish").addEventListener("click", () => hideModal("finishModal"));
+  $("saveDrive").addEventListener("click", saveDrive);
+
+  $("keepDrive").addEventListener("click", () => hideModal("confirmModal"));
+  $("confirmCancel").addEventListener("click", cancelDrive);
+
+  $("saveSettings").addEventListener("click", saveSettings);
+  $("exportBtn").addEventListener("click", exportBackup);
+
+  $("importBtn").addEventListener("click", () => {
+    $("importFile").click();
+  });
+
+  $("importFile").addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    importBackup(file);
+  });
+}
+
+async function init() {
+  try {
+    db = await openDatabase();
+
+    const keys = [
+      "sessions",
+      "activeSession",
+      "settings",
+      "lastBackupAt"
+    ];
+
+    for (const key of keys) {
+      const value = await readValue(key);
+
+      if (value !== undefined) {
+        state[key] = value;
+      }
+    }
+
+    if (!Array.isArray(state.sessions)) {
+      state.sessions = [];
+    }
+
+    if (!state.settings || typeof state.settings !== "object") {
+      state.settings = {
+        studentName: "",
+        driverName: ""
+      };
+    }
+
+    setSaveStatus("Saved on this device");
+
+    if (navigator.storage && navigator.storage.persist) {
+      const persisted = await navigator.storage.persist();
+
+      $("storageInfo").textContent = persisted
+        ? "This browser granted persistent storage protection. Keep backups anyway."
+        : "Persistent storage protection was not granted. Regular backups are especially important.";
+    } else {
+      $("storageInfo").textContent =
+        "This browser does not report persistent-storage support. Regular backups are especially important.";
+    }
+
+    render();
+
+    if (state.activeSession) {
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+  } catch (error) {
+    setSaveStatus("Storage error");
+
+    $("storageInfo").textContent =
+      `DriveLog could not open its local database: ${error.message}`;
+
+    alert(
+      "DriveLog could not initialize its storage. Do not enter driving records until this is resolved."
+    );
+  }
+}
+
+setupTabs();
+setupButtons();
+init();
+
+})();
+</script>
+</body>
+</html>
